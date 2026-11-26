@@ -10,7 +10,6 @@ public:
     const char* uiName() const override { return "Spring"; }
 protected:
     ParticleWithForces* _otherP;
-private:
     float _k; //Coef de elasticidad
     float _restingLength;
 

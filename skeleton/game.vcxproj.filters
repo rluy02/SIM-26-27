@@ -57,6 +57,7 @@
     </ClCompile>
     <ClCompile Include="Generators\SpringForceGenerator.cpp" />
     <ClCompile Include="Generators\AnchoredSpringFG.cpp" />
+    <ClCompile Include="Generators\ElasticBandFG.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="core.hpp" />
@@ -149,6 +150,7 @@
     <ClInclude Include="Scenes\P6S_Scene.h" />
     <ClInclude Include="Generators\SpringForceGenerator.h" />
     <ClInclude Include="Generators\AnchoredSpringFG.h" />
+    <ClInclude Include="Generators\ElasticBandFG.h" />
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Render">

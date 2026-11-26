@@ -13,6 +13,7 @@
 #include "Generators/ExplosionGenerator.h"
 #include "Generators/SpringForceGenerator.h"
 #include "Generators/AnchoredSpringFG.h"
+#include "Generators/ElasticBandFG.h"
 #include "imgui.h"
 
 class P6S_Scene : public Scene {
@@ -24,6 +25,8 @@ public:
 		ejemplo();
 		//--------
 		actividad1();
+		//--------
+		actividad2();
 		//--------
 
 		//General a todo lo creado
@@ -115,7 +118,21 @@ private:
 		_registry.add(_spring, _ball);       // el muelle anclado SOLO a la bola
 	}
 	void actividad2() {
+		//sim. goma elastica
+		_g1 = addParticle(new ParticleWithForces(Vector3D(-10.f, 40.f, -20.f), Vector3D(0.f, 0.f, 0.f), 1.f, 0.99f, 1.f,
+			Vector4(0.f, 1.f, 0.f, 1.f)));
+		_g2 = addParticle(new ParticleWithForces(Vector3D(-10.f, 40.f, 20.f), Vector3D(0.f, 0.f, 0.f), 2.f, 0.99f, 1.5f,
+			Vector4(1.f, 1.f, 0.f, 1.f)));
 
+		//empieza estirada y tira hacia dentro (en 40.f se quedarian sin estirar)
+		_band1 = addGenerator(new ElasticBandFG(10.f, 30.f, _g2)); // actúa sobre g1, el otro extremo es g2
+		_band2 = addGenerator(new ElasticBandFG(10.f, 30.f, _g1)); // actúa sobre g2, el otro extremo es g1
+		_slowGravity = addGenerator(new GravityGenerator({ 0.f,-0.2f,0.f }));
+
+		_registry.add(_band1, _g1);
+		_registry.add(_band2, _g2);
+		_registry.add(_slowGravity, _g1);
+		_registry.add(_slowGravity, _g2);
 	}
 
 	template <typename T>
@@ -127,12 +144,13 @@ private:
 
 private:
 
-	ParticleWithForces* _ball = nullptr, * _p1 = nullptr, * _p2 = nullptr;
+	ParticleWithForces* _ball = nullptr, * _p1 = nullptr, * _p2 = nullptr, * _g1 = nullptr, * _g2 = nullptr;
+	ElasticBandFG* _band1 = nullptr, * _band2 = nullptr;
 	ParticleForceRegistry _registry;
 	std::vector<ForceGenerator*> _forceGenerators;
 	std::vector<ParticleWithForces*> _particles;
 	SpringForceGenerator* _f1 = nullptr, * _f2 = nullptr;
-	GravityGenerator* _gravity = nullptr;
+	GravityGenerator* _gravity = nullptr, * _slowGravity;
 	AnchoredSpringFG* _spring = nullptr;
 	std::vector<ExplosionGenerator*> _explosions;
 

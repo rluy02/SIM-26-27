@@ -12,7 +12,7 @@ void SpringForceGenerator::updateForce(ParticleWithForces* p, float dt) {
 
 	//Longitud - Longitud en reposo
 	const float deltaX = dir.normalizeInPlace() - _restingLength;
-	const Vector3D force = _k * deltaX * dir; //relativePosVec se normaliza internamente en la llamada anterior
+	const Vector3D force = _k * deltaX * dir; //dir se normaliza internamente en la llamada anterior
 	p->addForce(force);
 }
 

@@ -6,9 +6,10 @@
 
 class Vector3D {
 public:
-	Vector3D() : x(0), y(0), z(0) {}
-	Vector3D(float x, float y, float z) : x(x), y(y), z(z) {}
+	Vector3D() : x(0.f), y(0.f), z(0.f) {}
+	Vector3D(const float x, const float y, const float z) : x(x), y(y), z(z) {}
 	Vector3D(const physx::PxVec3& vec) : x(vec.x), y(vec.y), z(vec.z) {}
+	Vector3D(const float val) : x(val), y(val), z(val) {}
 
 	float x, y, z; //los piden publicos explicitamente
 
