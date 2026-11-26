@@ -11,7 +11,7 @@ void SpringForceGenerator::updateForce(ParticleWithForces* p, float dt) {
 	if (dir.dot(dir) < 1e-6f) return; //es nulo, extremos coincidentes.
 
 	//Longitud - Longitud en reposo
-	const float deltaX = dir.normalized() - _restingLength;
+	const float deltaX = dir.normalizeInPlace() - _restingLength;
 	const Vector3D force = _k * deltaX * dir; //relativePosVec se normaliza internamente en la llamada anterior
 	p->addForce(force);
 }

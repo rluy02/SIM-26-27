@@ -91,7 +91,7 @@ public:
 	}
 
 	// Normaliza el propio vector y devuelve su magnitud original. (Eficiente para el generador del muelle)
-	inline float normalized()
+	inline float normalizeInPlace()
 	{
 		float m = magnitude();
 		assert(m > 0.000001f && "An operation is attempting to divide by zero.");

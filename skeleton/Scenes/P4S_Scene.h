@@ -217,5 +217,4 @@ private:
 	std::vector<ParticleSystemWithForces*> _systems;
 	std::vector< ForceGenerator*> _forceGenerators; //para no tener que eliminar manualmente
 	std::vector<ExplosionGenerator*> _explosions; //para simular varias explosiones
-	bool _showGizmos = true;
 };

@@ -27,12 +27,14 @@ public:
 		//--------
 
 		//General a todo lo creado
-		_push = addGenerator(new ExplosionGenerator(Vector3D(0.f, 5.f, 0.f), 300.f, 50.f, 0.3f)); // centro, K, radio, tau
-		_registry.add(_push);
+		auto* explosion1 = addGenerator(new ExplosionGenerator(Vector3D(0.f, 5.f, 0.f), 300.f, 50.f, 0.3f)); // centro, K, radio, tau
+		_registry.add(explosion1);
+		_explosions.push_back(explosion1);
 	}
 
 	void update(double dt) override {
-		_push->update(dt); // avanza el tiempo de la explosion
+		for (ExplosionGenerator* explosion : _explosions) //primero actualizar la explosions
+			explosion->update(dt); // avanza el tiempo de la explosion
 
 		for (ParticleWithForces* p : _particles) {   // fuerzas de todas con las posiciones del mismo instante
 			p->clearForces();
@@ -45,13 +47,35 @@ public:
 	}
 
 	void drawDebugUI() override {
+		if (ImGui::Checkbox("Mostrar gizmos", &_showGizmos))
+			for (ForceGenerator* g : _forceGenerators)
+				g->setGizmoVisible(_showGizmos);
+		ImGui::Separator();
+		//---
 		if (_spring)ImGui::Text("k = %.1f", _spring->getK());
 		ImGui::Text("Integrador: %s", _useExplicitEuler ? "Euler explicito" : "Euler semi-implicito");
+		//----
+		ImGui::Separator();
+		if (ImGui::Button("Detonar todas"))
+			for (ExplosionGenerator* e : _explosions) e->activate();   // igual que la tecla E
+		ImGui::Separator();
+
+		for (size_t i = 0; i < _forceGenerators.size(); ++i) {
+			ForceGenerator* g = _forceGenerators[i];
+			char label[64];
+			snprintf(label, sizeof(label), "%s %zu", g->uiName(), i);
+
+			ImGui::PushID(int(i));
+			if (ImGui::CollapsingHeader(label))
+				g->drawUI();
+			ImGui::PopID();
+		}
+		//----
 	}
 
 	void keyPress(unsigned char key, const physx::PxTransform& camera) override {
 		switch (key) {
-		case 'e': case 'E': _push->activate(); break;                                  // fuerza breve
+		case 'e': case 'E': for (ExplosionGenerator* explosion : _explosions) explosion->activate(); break; // fuerza breve
 		case '+': if (_spring) _spring->setK(_spring->getK() + _kStep); break;            // sube k
 		case '-': if (_spring)   _spring->setK(max(0.f, _spring->getK() - _kStep)); break; // baja k
 		case 'm': case 'M': _useExplicitEuler = !_useExplicitEuler; break;             // cambia integrador
@@ -64,6 +88,7 @@ public:
 		_forceGenerators.clear();
 		_particles.clear();
 		_registry.clear();
+		_explosions.clear();
 	}
 private:
 	//A mayor k es mas rigido, oscila mas rapido
@@ -109,7 +134,7 @@ private:
 	SpringForceGenerator* _f1 = nullptr, * _f2 = nullptr;
 	GravityGenerator* _gravity = nullptr;
 	AnchoredSpringFG* _spring = nullptr;
-	ExplosionGenerator* _push = nullptr;
+	std::vector<ExplosionGenerator*> _explosions;
 
 	bool _useExplicitEuler = false;
 	float _kStep = 50.f; // lo q cambia k por pulsacion

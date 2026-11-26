@@ -34,7 +34,9 @@ public:
     //ImGui
     virtual void drawDebugUI() {};
 
+
 protected:
     // Nombre de la escena (útil para identificarla en menús o logs).
     std::string m_name;
+    bool _showGizmos = true;
 };
