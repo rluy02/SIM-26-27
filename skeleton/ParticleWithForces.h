@@ -24,7 +24,12 @@ public:
 	inline const Vector3D getVel() const { return _vel; };
 	inline const Vector3D getPosition() const { return _pos.p; }
 	inline const float getSize() const { return _radius; } //radius
-	inline const float getVolume() const { return _volume; }
+
+public: //Agreagados para la escena6
+	void setMass(float mass);
+	void setHalfExtent(float h);                 // solo para Box cubico
+	void reset(const Vector3D& pos);             // reposiciona y para la partícula
+
 private:
 	void explicitEuler(float t);
 	void semiExplicitEuler(float t);
@@ -40,7 +45,7 @@ protected:
 	Vector3D _prevPos; //para verlet
 	physx::PxTransform _pos;
 	RenderItem* _renderItem;
-	float _volume;
+	Vector4 _color;
 };
 
 

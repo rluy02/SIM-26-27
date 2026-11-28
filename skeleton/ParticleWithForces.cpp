@@ -6,7 +6,7 @@
 
 ParticleWithForces::ParticleWithForces(const Vector3D& pos, const Vector3D& vel, const float mass, const float damping,
 	const float pSize, const Vector4& color, ParticleShape shapeType)
-	: _vel(vel), _f(Vector3D(0.f, 0.f, 0.f)), _mass(mass), _damping(damping), _radius(pSize)
+	: _vel(vel), _f(Vector3D(0.f, 0.f, 0.f)), _mass(mass), _damping(damping), _radius(pSize),_color(color)
 {
 	assert(_mass > 1e-7f); //basicamente que sea mayor que un 0 muy pequeño
 	_invMass = 1.f / _mass;
@@ -26,7 +26,7 @@ ParticleWithForces::ParticleWithForces(const Vector3D& pos, const Vector3D& vel,
 
 ParticleWithForces::ParticleWithForces(const Vector3D& pos, const Vector3D& vel, const float mass, const float damping,
 	const float width, const float height, const float depth, const Vector4& color)
-	: _vel(vel), _f(Vector3D(0.f, 0.f, 0.f)), _mass(mass), _damping(damping)
+	: _vel(vel), _f(Vector3D(0.f, 0.f, 0.f)), _mass(mass), _damping(damping), _color(color)
 {
 	assert(_mass > 1e-7f); //basicamente que sea mayor que un 0 muy pequeño
 	_invMass = 1.f / _mass;
@@ -35,7 +35,6 @@ ParticleWithForces::ParticleWithForces(const Vector3D& pos, const Vector3D& vel,
 	//r=raiz(x^2+y^2+z^2)/2  radio circunscrito
 	const float s = width * width + height * height + depth * depth;
 	_radius = std::sqrt(s); //no divido entre 2 porque lo que tengo ya son halfExtents
-	_volume = width * 2 * height * 2 * depth * 2;
 	const float dt = simulation::fixedTimestepF;
 
 	const Vector3D acc = _f * _invMass;
@@ -104,6 +103,27 @@ void ParticleWithForces::clearForces() {
 
 void ParticleWithForces::addForce(const Vector3D& force) {
 	_f += force; //agregar a la acumulada que pueda tener en el momento
+}
+
+void ParticleWithForces::setMass(float mass) {
+	assert(mass > 1e-7f);
+	_mass = mass;
+	_invMass = 1.f / _mass;
+}
+
+void ParticleWithForces::setHalfExtent(float h) {
+	physx::PxShape* shape = CreateShape(physx::PxBoxGeometry(h, h, h));
+	_renderItem->release();
+	_renderItem = new RenderItem(shape, &_pos, _color);
+	shape->release();
+	_radius = h * std::sqrt(3.f);
+}
+
+void ParticleWithForces::reset(const Vector3D& pos) {
+	_pos.p = pos;
+	_prevPos = pos;
+	_vel = Vector3D(0.f, 0.f, 0.f);
+	_f = Vector3D(0.f, 0.f, 0.f);
 }
 void ParticleWithForces::showParamsDebug() {
 	std::cout << "- - - - - -" << std::endl;

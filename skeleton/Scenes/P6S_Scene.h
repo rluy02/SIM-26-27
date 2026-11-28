@@ -76,6 +76,18 @@ public:
 			ImGui::PopID();
 		}
 		//----
+		ImGui::Separator();
+		const float V = _buoyancy->getVolume();
+		const float Fg = _cubeMass * (-simulation::worldGravityY);
+		const float E = _buoyancy->getBuoyancy();
+		ImGui::Text("Masa: %.1f kg   Lado: %.2f m   Volumen: %.1f m3", _cubeMass, _cubeSide, V);
+		ImGui::Text("Densidad objeto: %.1f  (agua: %.0f)", _cubeMass / V, _waterDensity);
+		ImGui::Text("Fg = %.1f N   E = %.1f N   Sumergido: %.0f %%", Fg, E, _buoyancy->getImmersed() * 100.f);
+
+		const float eps = 1e-3f * _waterDensity;
+		const float rho = _cubeMass / V;
+		ImGui::Text("Caso: %s", fabsf(rho - _waterDensity) < eps ? "limite (Fg = E max)"
+			: rho < _waterDensity ? "flotacion" : "hundimiento");
 	}
 
 	void keyPress(unsigned char key, const physx::PxTransform& camera) override {
@@ -84,6 +96,16 @@ public:
 		case '+': if (_spring) _spring->setK(_spring->getK() + _kStep); break;            // sube k
 		case '-': if (_spring)   _spring->setK(max(0.f, _spring->getK() - _kStep)); break; // baja k
 		case 'm': case 'M': _useExplicitEuler = !_useExplicitEuler; break;             // cambia integrador
+
+		case 'u': case 'U': changeMass(1.1f); break;           // más masa
+		case 'j': case 'J': changeMass(1.f / 1.1f); break;     // menos masa
+		case 'i': case 'I': changeSide(1.1f); break;           // más volumen
+		case 'k': case 'K': changeSide(1.f / 1.1f); break;     // menos volumen
+		case 'l': case 'L':                                    // caso límite: m = rho * V
+			_cubeMass = _waterDensity * _buoyancy->getVolume();
+			_floatingP->setMass(_cubeMass);
+			break;
+		case 'r': case 'R': _floatingP->reset(Vector3D(0.f, _startY, 0.f)); break;
 		}
 	}
 
@@ -138,31 +160,36 @@ private:
 	}
 
 	void actividad3() {
-		// --- Cubo ---
-		const float halfHeight = 2.5f;  //El geometry es halfExtants, pasarle algo significa darle la mitad
-		const float side = halfHeight * 2.f;
-		const float volume = side * side * side; 
-		const float objDensity = 500.f;  // mitad que el agua
-		const float mP = objDensity * volume; 
-		const float y = 4.f;
+		// Cubo: arranca con densidad 500 (mitad que el agua) -> flota al 50 %
+		_cubeMass = 0.5f * _waterDensity * _cubeSide * _cubeSide * _cubeSide;
+		_floatingP = addParticle(new ParticleWithForces(Vector3D(0.f, _startY, 0.f), Vector3D(0.f, 0.f, 0.f),
+			_cubeMass, 0.5f, _cubeSide * 0.5f, Vector4(1.f, 1.f, 0.f, 1.f), ParticleShape::Box));
 
-		_floatingP = addParticle(new ParticleWithForces(Vector3(0.f, y, 0.f), Vector3D(0.f, 0.f, 0.f), mP,
-			0.99f, halfHeight, Vector4(1.f, 1.f, 0.f, 1.f), ParticleShape::Box));
+		// Agua: lamina casi sin grosor, su centro es la superficie
+		addParticle(new ParticleWithForces(Vector3D(0.f, _surfaceY, 0.f), Vector3D(0.f, 0.f, 0.f), 1e6f, 1.f,
+			20.f, 0.05f, 20.f, Vector4(0.1f, 0.1f, 1.f, 1.f)));
 
-		// --- Agua ---
-		const float waterHalfHeight = 5.f;
-		const float waterCenterY = -5.f;
-		const float surfaceY = waterCenterY + waterHalfHeight; // 0
-		const float waterDensity = 1000.f;
-
-		addParticle(new ParticleWithForces(Vector3(0.f, waterCenterY, 0.f), Vector3D(0.f, 0.f, 0.f), 1e6f, 1.f,
-			20.f, waterHalfHeight, 20.f, Vector4(0.1f, 0.1f, 1.f, 1.f)));
-
-		// --- Fuerzas ---
-		auto* hb = addGenerator(new HydrostaticBuoyantFG(halfHeight, surfaceY, volume, waterDensity));
+		_buoyancy = addGenerator(new HydrostaticBuoyantFG(_cubeSide, _surfaceY, _waterDensity));
 		auto* g = addGenerator(new GravityGenerator());
-		_registry.add(hb, _floatingP);
+		_registry.add(_buoyancy, _floatingP);
 		_registry.add(g, _floatingP);
+
+	}
+
+	void changeMass(float factor) {
+		_cubeMass = _cubeMass * factor;
+		if (_cubeMass <= 1.f) _cubeMass = 1.f;
+		else if (_cubeMass >= 1e7f)_cubeMass = 1e7f;
+		_floatingP->setMass(_cubeMass);
+	}
+
+	void changeSide(float factor) {
+		_cubeSide = _cubeSide * factor;
+		if (_cubeSide <= 1.f) _cubeSide = 1.f;
+		else if (_cubeSide >= 15.f)_cubeSide = 15.f;
+
+		_floatingP->setHalfExtent(_cubeSide * 0.5f);
+		_buoyancy->setSide(_cubeSide);
 	}
 
 	template <typename T>
@@ -186,4 +213,11 @@ private:
 
 	bool _useExplicitEuler = false;
 	float _kStep = 50.f; // lo q cambia k por pulsacion
+
+	HydrostaticBuoyantFG* _buoyancy = nullptr;
+	float _cubeSide = 5.f;
+	float _cubeMass = 0.f;
+	const float _surfaceY = 0.f;
+	const float _startY = 4.f;
+	const float _waterDensity = 1000.f;
 };
