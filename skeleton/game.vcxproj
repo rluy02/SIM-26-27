@@ -270,6 +270,7 @@
     <ClCompile Include="Generators\SpringForceGenerator.cpp" />
     <ClCompile Include="Generators\WhirlwindGenerator.cpp" />
     <ClCompile Include="Generators\WindGenerator.cpp" />
+    <ClCompile Include="Generators\HydrostaticBuoyantFG.cpp" />
     <ClCompile Include="imgui\backends\imgui_impl_glut.cpp" />
     <ClCompile Include="imgui\backends\imgui_impl_opengl2.cpp" />
     <ClCompile Include="imgui\imgui.cpp" />
@@ -298,6 +299,7 @@
     <ClInclude Include="Generators\ExplosionGenerator.h" />
     <ClInclude Include="Generators\ForceGenerator.h" />
     <ClInclude Include="Generators\GravityGenerator.h" />
+    <ClInclude Include="Generators\HydrostaticBuoyantFG.h" />
     <ClInclude Include="Generators\ParticleGenerator.h" />
     <ClInclude Include="Generators\SpringForceGenerator.h" />
     <ClInclude Include="Generators\WhirlwindGenerator.h" />

@@ -58,6 +58,7 @@
     <ClCompile Include="Generators\SpringForceGenerator.cpp" />
     <ClCompile Include="Generators\AnchoredSpringFG.cpp" />
     <ClCompile Include="Generators\ElasticBandFG.cpp" />
+    <ClCompile Include="Generators\HydrostaticBuoyantFG.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="core.hpp" />
@@ -151,6 +152,7 @@
     <ClInclude Include="Generators\SpringForceGenerator.h" />
     <ClInclude Include="Generators\AnchoredSpringFG.h" />
     <ClInclude Include="Generators\ElasticBandFG.h" />
+    <ClInclude Include="Generators\HydrostaticBuoyantFG.h" />
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Render">

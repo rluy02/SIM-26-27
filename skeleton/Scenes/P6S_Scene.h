@@ -14,6 +14,7 @@
 #include "Generators/SpringForceGenerator.h"
 #include "Generators/AnchoredSpringFG.h"
 #include "Generators/ElasticBandFG.h"
+#include "Generators/HydrostaticBuoyantFG.h"
 #include "imgui.h"
 
 class P6S_Scene : public Scene {
@@ -28,6 +29,7 @@ public:
 		//--------
 		actividad2();
 		//--------
+		actividad3();
 
 		//General a todo lo creado
 		auto* explosion1 = addGenerator(new ExplosionGenerator(Vector3D(0.f, 5.f, 0.f), 300.f, 50.f, 0.3f)); // centro, K, radio, tau
@@ -44,7 +46,7 @@ public:
 			_registry.applyForces(p, static_cast<float>(dt));
 		}
 		for (ParticleWithForces* p : _particles) {   // después se integra
-			if (_useExplicitEuler) p->integrateEE(dt); //acumula energia MUCHO mas rapido hasta salir de control
+			if (_useExplicitEuler) p->integrateEE(dt); //EE acumula energia MUCHO mas rapido hasta salir de control
 			else                   p->integrateSEE(dt);
 		}
 	}
@@ -135,6 +137,34 @@ private:
 		_registry.add(_slowGravity, _g2);
 	}
 
+	void actividad3() {
+		// --- Cubo ---
+		const float halfHeight = 2.5f;  //El geometry es halfExtants, pasarle algo significa darle la mitad
+		const float side = halfHeight * 2.f;
+		const float volume = side * side * side; 
+		const float objDensity = 500.f;  // mitad que el agua
+		const float mP = objDensity * volume; 
+		const float y = 4.f;
+
+		_floatingP = addParticle(new ParticleWithForces(Vector3(0.f, y, 0.f), Vector3D(0.f, 0.f, 0.f), mP,
+			0.99f, halfHeight, Vector4(1.f, 1.f, 0.f, 1.f), ParticleShape::Box));
+
+		// --- Agua ---
+		const float waterHalfHeight = 5.f;
+		const float waterCenterY = -5.f;
+		const float surfaceY = waterCenterY + waterHalfHeight; // 0
+		const float waterDensity = 1000.f;
+
+		addParticle(new ParticleWithForces(Vector3(0.f, waterCenterY, 0.f), Vector3D(0.f, 0.f, 0.f), 1e6f, 1.f,
+			20.f, waterHalfHeight, 20.f, Vector4(0.1f, 0.1f, 1.f, 1.f)));
+
+		// --- Fuerzas ---
+		auto* hb = addGenerator(new HydrostaticBuoyantFG(halfHeight, surfaceY, volume, waterDensity));
+		auto* g = addGenerator(new GravityGenerator());
+		_registry.add(hb, _floatingP);
+		_registry.add(g, _floatingP);
+	}
+
 	template <typename T>
 	T* addGenerator(T* generator) {
 		_forceGenerators.push_back(generator);
@@ -144,7 +174,7 @@ private:
 
 private:
 
-	ParticleWithForces* _ball = nullptr, * _p1 = nullptr, * _p2 = nullptr, * _g1 = nullptr, * _g2 = nullptr;
+	ParticleWithForces* _ball = nullptr, * _p1 = nullptr, * _p2 = nullptr, * _g1 = nullptr, * _g2 = nullptr, * _floatingP = nullptr;
 	ElasticBandFG* _band1 = nullptr, * _band2 = nullptr;
 	ParticleForceRegistry _registry;
 	std::vector<ForceGenerator*> _forceGenerators;
