@@ -18,6 +18,8 @@
 #include "RenderUtils.hpp"
 #include "callbacks.hpp"
 #include "SimulationConfig.h"
+#include "Practica5/EscenaSolidosRigidos.h"
+#include "Practica5/EjerciciosCuaterniones.h"
 
 #include <iostream>
 // Para las escenas del curso, se incluyen los headers de las prácticas y la escena vacía
@@ -60,6 +62,10 @@ ContactReportCallback gContactReportCallback;
 double gPhysicsTimeAccumulator = 0.0;
 const double gFixedTimestep = simulation::fixedTimestep;
 
+constexpr bool START_WITH_PHYSX_SCENE = true; //CAMBIAR MODO AQUI
+EscenaSolidosRigidos gEscenaP5;
+EjerciciosCuaterniones gEjerciciosP5;
+bool onPhysx = START_WITH_PHYSX_SCENE;
 
 void initPhysics(bool interactive)
 {
@@ -102,7 +108,12 @@ void initPhysics(bool interactive)
 
 	sceneDesc.filterShader = contactReportFilterShader;
 	sceneDesc.simulationEventCallback = &gContactReportCallback;
+
 	gScene = gPhysics->createScene(sceneDesc);
+
+	gEscenaP5.init(gPhysics, gScene);
+	gEscenaP5.setActive(onPhysx);
+	gEjerciciosP5.init(gPhysics, gScene);
 	// Registrar las prácticas/escenas del curso
 	SceneManager::instance().registerScene<MProject_Scene>("EscenaProyectoIntermedio");
 	SceneManager::instance().registerScene<P0S_Scene>("P0S_Scene");
@@ -113,7 +124,7 @@ void initPhysics(bool interactive)
 	SceneManager::instance().registerScene<P6S_Scene>("P6S_Scene");
 
 	// Cargar la escena inicial
-	SceneManager::instance().changeScene("P6S_Scene");
+	if (!onPhysx) SceneManager::instance().changeScene("P6S_Scene");
 
 }
 
@@ -133,13 +144,15 @@ void stepPhysics(bool interactive, double t)
 	// This loop allows for multiple physics steps if the accumulated time exceeds the fixed timestep
 	while (gPhysicsTimeAccumulator >= gFixedTimestep)
 	{
+
+		gEscenaP5.update(static_cast<float>(gFixedTimestep));
 		// simulate() arranca la simulación de forma asíncrona en el hilo de físicas
 		gScene->simulate(static_cast<PxReal>(gFixedTimestep));
 
 		// fetchResults(true) bloquea el hilo de renderizado hasta que la física termine.
 		// En prácticas avanzadas es vital para que el renderizado no lea datos corruptos.
 		gScene->fetchResults(true);
-		SceneManager::instance().update(gFixedTimestep);
+		if (!onPhysx) SceneManager::instance().update(gFixedTimestep);
 
 		gPhysicsTimeAccumulator -= gFixedTimestep;
 	}
@@ -156,6 +169,8 @@ void cleanupPhysics(bool interactive)
 	SceneManager::instance().shutdown();
 
 	// Clean scene and dispatcher first to avoid memory leaks
+	gEscenaP5.cleanup();
+	gEjerciciosP5.cleanup();
 	if (gScene) {
 		gScene->release();
 		gScene = nullptr;
@@ -198,8 +213,17 @@ void cleanupPhysics(bool interactive)
 // Function called when a key is pressed
 void keyPress(unsigned char key, const PxTransform& camera)
 {
-	PX_UNUSED(camera);
-	SceneManager::instance().keyPress(key, camera);
+	if (key == 'q' || key == 'Q') onPhysx = !onPhysx;
+
+	if (onPhysx) {
+		gEscenaP5.keyPress(key);
+		gEjerciciosP5.keyPress(key);
+	}
+	else {
+		PX_UNUSED(camera);
+		SceneManager::instance().keyPress(key, camera);
+	}
+
 }
 
 void onCollision(physx::PxActor* actor1, physx::PxActor* actor2)
