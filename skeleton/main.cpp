@@ -62,7 +62,8 @@ ContactReportCallback gContactReportCallback;
 double gPhysicsTimeAccumulator = 0.0;
 const double gFixedTimestep = simulation::fixedTimestep;
 
-constexpr bool START_WITH_PHYSX_SCENE = true; //CAMBIAR MODO AQUI
+//-----CAMBIAR MODO AQUI-----
+constexpr bool START_WITH_PHYSX_SCENE = true;
 EscenaSolidosRigidos gEscenaP5;
 EjerciciosCuaterniones gEjerciciosP5;
 bool onPhysx = START_WITH_PHYSX_SCENE;
@@ -215,7 +216,9 @@ void keyPress(unsigned char key, const PxTransform& camera)
 {
 	if (key == 'q' || key == 'Q') onPhysx = !onPhysx;
 
-	if (onPhysx) {
+	if (onPhysx) { //Con Y activa/desactiva la escena de solidosrigidos
+		if (SceneManager::instance().hasSceneLoaded()) SceneManager::instance().shutdown();
+
 		gEscenaP5.keyPress(key);
 		gEjerciciosP5.keyPress(key);
 	}

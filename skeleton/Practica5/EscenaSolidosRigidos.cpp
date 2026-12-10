@@ -47,7 +47,9 @@ void EscenaSolidosRigidos::keyPress(unsigned char key)
 
 	case '1':
 		if (!_activa) break;
-			//_sistema->activarGravedad(true);
+		//_sistema->activarGravedad(true);
+		_sistema->activarViento(true, Vector3(30.f, 0, 0));
+		//_sistema->activarTorbellino(true);
 		break;
 
 
@@ -69,12 +71,12 @@ void EscenaSolidosRigidos::keyPress(unsigned char key)
 
 	case '5':
 		if (!_activa) break;
-		_sistema->setDensidad(_sistema->getDensidad() * 1.5f);
+		_sistema->setDensidad(_sistema->getDensidad() * 1.5f); //incrementa
 		break;
 
 	case '6':
 		if (!_activa) break;
-		_sistema->setDensidad(_sistema->getDensidad() / 1.5f);
+		_sistema->setDensidad(_sistema->getDensidad() / 1.5f); //disminuye
 		break;
 
 	case '7':

@@ -9,8 +9,10 @@ public:
 	void updateForce(SolidoRigido* solido) override;
 
 	inline void setVelocidad(Vector3 v) { _vel = v; }
-	inline Vector3 getVelocidad() const { return _vel; }
+	//inline Vector3 getVelocidad() const { return _vel; }
 
+	virtual Vector3 getWindVelocity(const SolidoRigido* p) const { return _vel; }; //lo sobreescribe el torbellino
 protected:
 	Vector3 _vel;
+	float _k1, _k2;
 };

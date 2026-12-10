@@ -12,6 +12,7 @@ SistemaSolidoRigido::SistemaSolidoRigido(PxPhysics* physics, PxScene* scene) : _
 
 	_gravedadActiva = false;
 	_vientoActivo = false;
+	_torbellinoActivo = false;
 
 	_origen = Vector3(0.0f, 20.0f, 0.0f);
 	_velocidadMedia = Vector3(0.0f, 0.0f, 0.0f);
@@ -39,9 +40,10 @@ void SistemaSolidoRigido::update(float t)
 		(*it)->actualizarVida(t);
 		if ((*it)->debeMorir() || (*it)->getPosicion().y < -50.0f) {
 			_registro.deleteSolidoRegistry(*it);
-			delete *it;
+			delete* it;
 			it = _solidos.erase(it);
-		} else {
+		}
+		else {
 			++it;
 		}
 	}
@@ -52,6 +54,7 @@ void SistemaSolidoRigido::agregar(SolidoRigido* solido)
 	_solidos.push_back(solido);
 	if (_gravedadActiva) _registro.addRegistry(&_gravedad, solido);
 	if (_vientoActivo) _registro.addRegistry(&_viento, solido);
+	if (_torbellinoActivo) _registro.addRegistry(&_torbellino, solido);
 }
 
 void SistemaSolidoRigido::activarGeneracion(bool activa)
@@ -75,11 +78,17 @@ void SistemaSolidoRigido::activarViento(bool activa, Vector3 vel)
 	_viento.setVelocidad(vel);
 }
 
+void SistemaSolidoRigido::activarTorbellino(bool activa, Vector3 vel)
+{
+	_torbellinoActivo = activa;
+	_torbellino.setVelocidad(vel);
+}
+
 void SistemaSolidoRigido::generadorSR()
 {
 	// Probad a cambiar estas dos constantes para ver como afecta.
 	const float media = 0.0f;
-	const float desviacion = 2.0f;
+	const float desviacion = 0.1f;
 	std::normal_distribution<float> gauss(media, desviacion);
 
 	Vector3 pos = _origen + Vector3(_u(_rng), 0.0f, _u(_rng)) * 5.0f;
@@ -99,7 +108,7 @@ SolidoRigido* SistemaSolidoRigido::crearCajaDinamica(PxPhysics* physics, PxScene
 	PxShape* forma = CreateShape(PxBoxGeometry(mitades));
 	actor->attachShape(*forma);
 	PxRigidBodyExt::updateMassAndInertia(*actor, densidad);
-	actor->setActorFlag(PxActorFlag::eDISABLE_GRAVITY, false); // Si queremos usar la nuestra desactivar
+	actor->setActorFlag(PxActorFlag::eDISABLE_GRAVITY, true); // Si queremos usar la nuestra desactivar (a true desactivada)
 	scene->addActor(*actor);
 
 	// Generamos un renderizado visual del SR dentro de nuestro espacio de renderizado.
