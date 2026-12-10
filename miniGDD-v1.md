@@ -21,13 +21,13 @@
 - **Explosiones:**
   - Generar fuerzas como consecuencia de determinados eventos, como la colisión de proyectiles con elementos del entorno. (¿Sist. de partículas + explosión para VFX?)
 - **Muelle:**
-  - Es el responsable del disparo, con él se puede simular la tensión para generar la fuerza que disparará el proyectil.
+  - Es el responsable del disparo, con él se puede simular la tensión para generar la fuerza que disparará el proyectil. 
 
 ## 2. PhysX: cuerpos físicos y colisiones
 
 ### Cuerpos físicos
 - Diana.
-- Proyectiles.
+- Proyectiles. [En tensión]: Se mostraría una flecha solo visual al tensar y crearía el sólido al soltar, aplicándole la fuerza del muelle mientras la elongación sea positiva. Si sueltas por debajo de un umbral, se cancela. [En disparo]: se muestra tal cual.
 - Planos y superficies del escenario.
 
 ### Diana
@@ -64,8 +64,7 @@ Posibles elementos:
 - Movimiento de cámara mediante clic derecho.
 - Botón o sección de interfaz para cambiar el tipo de proyectil.
 - Control de potencia mediante:
-  - Slider modificable.
-  - Mantener pulsado para aumentar la tensión del arco y soltar para disparar.
+  - Mantener click izquierdo pulsado para aumentar la tensión del arco y soltar para disparar. (Feedback con una barra del 0 al 100 de fuerza)
 
 ### Opción B: Teclado y ratón
 - WASD para modificar el ángulo o la dirección de disparo.
@@ -79,7 +78,6 @@ Definir el funcionamiento del jugador y la experiencia de juego en función del 
 
 Aspectos pendientes:
 - Sistema de apuntado.
-- Control de potencia. (Resuelto por el profe, uso de muelles, aunque falta por definir que pasa con deltaX (lo que llamamos a la tension que experimenta el proyectil) cuando >0 o un umbral. ¿Se instancia el proyectil o si ya estaba instanciado le damos aceleracion en ese instante?)
 - Forma de selección de proyectiles.
 - Posibilidad de movimiento del jugador o posición fija. //MUY PROBABLEMENTE, fija tal cual el juego de Wii
 
@@ -108,12 +106,9 @@ R=En principio no hace falta, para el prototipo inicial mejor mantener una lógi
 
 R= Uso de muelles para simular la tensión y el generador de la fuerza para el disparo. Para el prototipo es suficiente con que haya un tope de elongación o tiempo para disparar. (Nota mia: Si es fácil y no da problemas seria interesante implementar el efecto de que si se mantiene en tension cierto tiempo pierda la concentración y tenga que volver a prepararse para disparar).
 
-### Diseño y jugabilidad
-
-4. **Control de potencia:**
-   - ¿Un slider de 0 a 100 o mantener pulsado un botón para tensar el arco? Depende del control que se vaya a utilizar. En principio me gustaría el mas sencillo posible para el prototipo, p.e un slider mencionado
-   - Tambien puede ser una vez accionado cierto input (cancelable) se inicia el  tick de un slider que sube y cuando llega al tope superior baja y cuando llega al tope inferior sube y asi sucesivamente.
-
-R= El slider mejor (al menos para el prototipo), y su funcion principal es feedback, ya que el disparo se va cargando al mantener el click izquierdo.
-
 PD: con la nuevas anotaciones falta releer el gdd y ver si hay alguna contradiccion.
+
+Apuntes extra para la memoria:
+Utilizar tablas para que sea modular, y se puede dividir en partes conceptuales y partes técnicas.
+Posible organización: Aparatado modelo( lo que se hace); Aparatado de lo que hace mi juego; Apartado de los requisitos que se cumplieron (descripción corta).
+imp. Cuando se explique un requisito (ej. A.1), hay que describirlo brevemente. A.1)Req. de fuerzas: bla bla bla
