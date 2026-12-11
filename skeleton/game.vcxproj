@@ -289,6 +289,7 @@
     <ClCompile Include="Practica5\EscenaSolidosRigidos.cpp" />
     <ClCompile Include="Practica5\ExplosionSR.cpp" />
     <ClCompile Include="Practica5\GravedadSR.cpp" />
+    <ClCompile Include="Practica5\MuelleSR.cpp" />
     <ClCompile Include="Practica5\SistemaSolidoRigido.cpp" />
     <ClCompile Include="Practica5\SolidoRigido.cpp" />
     <ClCompile Include="Practica5\TorbellinoSR.cpp" />
@@ -328,6 +329,7 @@
     <ClInclude Include="Practica5\ExplosionSR.h" />
     <ClInclude Include="Practica5\GeneradorFuerzaSR.h" />
     <ClInclude Include="Practica5\GravedadSR.h" />
+    <ClInclude Include="Practica5\MuelleSR.h" />
     <ClInclude Include="Practica5\RegistroFuerzasSR.hpp" />
     <ClInclude Include="Practica5\SistemaSolidoRigido.h" />
     <ClInclude Include="Practica5\SolidoRigido.h" />
