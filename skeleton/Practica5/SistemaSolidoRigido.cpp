@@ -13,6 +13,7 @@ SistemaSolidoRigido::SistemaSolidoRigido(PxPhysics* physics, PxScene* scene) : _
 	_gravedadActiva = false;
 	_vientoActivo = false;
 	_torbellinoActivo = false;
+	_explosionActiva = false;
 
 	_origen = Vector3(0.0f, 20.0f, 0.0f);
 	_velocidadMedia = Vector3(0.0f, 0.0f, 0.0f);
@@ -27,6 +28,9 @@ SistemaSolidoRigido::~SistemaSolidoRigido()
 void SistemaSolidoRigido::update(float t)
 {
 	_tiempoDesdeUltimo += t;
+
+	if (_explosionActiva) _explosion.update(t);
+
 	if (_generando && _tiempoDesdeUltimo > _frecuencia) {
 		generadorSR();
 		_tiempoDesdeUltimo = 0.0f;
@@ -55,6 +59,7 @@ void SistemaSolidoRigido::agregar(SolidoRigido* solido)
 	if (_gravedadActiva) _registro.addRegistry(&_gravedad, solido);
 	if (_vientoActivo) _registro.addRegistry(&_viento, solido);
 	if (_torbellinoActivo) _registro.addRegistry(&_torbellino, solido);
+	if (_explosionActiva) _registro.addRegistry(&_explosion, solido);
 }
 
 void SistemaSolidoRigido::activarGeneracion(bool activa)
@@ -82,6 +87,11 @@ void SistemaSolidoRigido::activarTorbellino(bool activa, Vector3 vel)
 {
 	_torbellinoActivo = activa;
 	_torbellino.setVelocidad(vel);
+}
+
+void SistemaSolidoRigido::activarExplosion(bool activa) {
+	_explosionActiva = activa; //esto siempre lo cambia a true, no tiene mucho sentido estos setters, quizas lo cambio
+	//ademas una vez activa queda registrado para siempre
 }
 
 void SistemaSolidoRigido::generadorSR()

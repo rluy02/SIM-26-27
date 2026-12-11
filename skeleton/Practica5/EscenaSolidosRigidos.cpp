@@ -27,6 +27,7 @@ void EscenaSolidosRigidos::update(float t)
 {
 	if (!_activa) return;
 
+
 	_sistema->update(t);
 }
 
@@ -44,14 +45,13 @@ void EscenaSolidosRigidos::keyPress(unsigned char key)
 	case 'Y':
 		_activa = !_activa;
 		break;
-
 	case '1':
 		if (!_activa) break;
 		//_sistema->activarGravedad(true);
-		_sistema->activarViento(true, Vector3(30.f, 0, 0));
+		//_sistema->activarViento(true, Vector3(30.f, 0, 0));
 		//_sistema->activarTorbellino(true);
+		_sistema->activarExplosion(true);
 		break;
-
 
 	case '2':
 		if (!_activa) break;

@@ -287,6 +287,7 @@
     <ClCompile Include="Practica5\EjerciciosCuaterniones.cpp" />
     <ClCompile Include="Practica5\EscenaJoints.cpp" />
     <ClCompile Include="Practica5\EscenaSolidosRigidos.cpp" />
+    <ClCompile Include="Practica5\ExplosionSR.cpp" />
     <ClCompile Include="Practica5\GravedadSR.cpp" />
     <ClCompile Include="Practica5\SistemaSolidoRigido.cpp" />
     <ClCompile Include="Practica5\SolidoRigido.cpp" />
@@ -324,6 +325,7 @@
     <ClInclude Include="Practica5\EjerciciosCuaterniones.h" />
     <ClInclude Include="Practica5\EscenaJoints.h" />
     <ClInclude Include="Practica5\EscenaSolidosRigidos.h" />
+    <ClInclude Include="Practica5\ExplosionSR.h" />
     <ClInclude Include="Practica5\GeneradorFuerzaSR.h" />
     <ClInclude Include="Practica5\GravedadSR.h" />
     <ClInclude Include="Practica5\RegistroFuerzasSR.hpp" />

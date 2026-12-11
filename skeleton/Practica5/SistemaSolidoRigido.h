@@ -5,6 +5,7 @@
 #include "GravedadSR.h"
 #include "VientoSR.h"
 #include "TorbellinoSR.h"
+#include "ExplosionSR.h"
 #include "RegistroFuerzasSR.hpp"
 
 // Gestiona un conjunto de solidos rigidos: los genera automaticamente, les activa las fuerzas
@@ -33,6 +34,7 @@ public:
 	void activarGravedad(bool activa);
 	void activarViento(bool activa, Vector3 vel = Vector3(20.0f, 0.0f, 0.0f));
 	void activarTorbellino(bool activa, Vector3 vel = Vector3(20.0f, 0.0f, 0.0f));
+	void activarExplosion(bool activa);
 
 	inline const std::vector<SolidoRigido*>& getSolidos() const { return _solidos; }
 
@@ -52,9 +54,11 @@ protected:
 	std::vector<SolidoRigido*> _solidos;
 
 	RegistroFuerzasSR _registro;
+	//Luego cambiar la gestion a punteros, para poder tener diferentes y multiples generadores
 	GravedadSR _gravedad;
 	VientoSR _viento;
 	TorbellinoSR _torbellino;
+	ExplosionSR _explosion;
 
 	bool _generando;
 	float _frecuencia; // segundos entre generaciones
@@ -64,6 +68,7 @@ protected:
 	bool _gravedadActiva;
 	bool _vientoActivo;
 	bool _torbellinoActivo;
+	bool _explosionActiva;
 
 	Vector3 _origen;
 	Vector3 _velocidadMedia;
