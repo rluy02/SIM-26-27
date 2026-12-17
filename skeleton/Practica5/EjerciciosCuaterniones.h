@@ -20,6 +20,7 @@ public:
 	void init(PxPhysics* physics, PxScene* scene);
 	void cleanup();
 	void keyPress(unsigned char key);
+	inline void setActive(bool active) { _activa = active; };
 
 	// TODO: completa cada ejercicio (ver el enunciado de la Practica 5). Devuelve el cuaternion que da la solucion.
 	static PxQuat ejercicio1a();

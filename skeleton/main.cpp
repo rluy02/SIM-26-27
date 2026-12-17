@@ -113,8 +113,9 @@ void initPhysics(bool interactive)
 	gScene = gPhysics->createScene(sceneDesc);
 
 	gEscenaP5.init(gPhysics, gScene);
-	gEscenaP5.setActive(onPhysx);
+	//gEscenaP5.setActive(onPhysx);
 	gEjerciciosP5.init(gPhysics, gScene);
+	gEjerciciosP5.setActive(onPhysx);
 	// Registrar las prácticas/escenas del curso
 	SceneManager::instance().registerScene<MProject_Scene>("EscenaProyectoIntermedio");
 	SceneManager::instance().registerScene<P0S_Scene>("P0S_Scene");
