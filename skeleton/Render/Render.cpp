@@ -247,9 +247,19 @@ void setupDefaultWindow(const char* name)
 	char* argv[] = { appName, nullptr };
 
 	glutInit(&argc, argv);
-	
-	glutInitWindowSize(1200,700); //Tam ini
 	glutInitDisplayMode(GLUT_RGB|GLUT_DOUBLE|GLUT_DEPTH);
+
+	//res del monitor
+	int screenW = glutGet(GLUT_SCREEN_WIDTH);
+	int screenH = glutGet(GLUT_SCREEN_HEIGHT);
+
+	// para que quede centrado en modo ventana
+	int posX = (screenW - W_SIZE) / 2;
+	int posY = (screenH - H_SIZE) / 2;
+
+	glutInitWindowSize(W_SIZE, H_SIZE);
+	glutInitWindowPosition(posX, posY);
+
 	int mainHandle = glutCreateWindow(name); //encontre el memory leak, son internos de glut
 	glutSetWindow(mainHandle);
 	glutReshapeFunc(reshapeCallback); //esto es para cuando se redimensiona el vp

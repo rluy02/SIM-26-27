@@ -71,8 +71,11 @@ namespace
 	{
 		ImGui_ImplGLUT_KeyboardFunc(key, x, y); //conviven los callbacks de imgui con los de glut
 
-		if (key == 27)
+		if (key == 27) //Cerrar
 			exit(0);
+
+		if (key == 9) //Tabular
+			glutFullScreenToggle();
 
 		if (!ImGui::GetIO().WantCaptureKeyboard) //** 
 		{

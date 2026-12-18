@@ -31,6 +31,7 @@
 #include "Scenes/P3S_Scene.h"
 #include "Scenes/P4S_Scene.h"
 #include "Scenes/P6S_Scene.h"
+#include "FinalProject/Prototype_Scene.h"
 
 #include <foundation/PxSimpleTypes.h>
 #include <PxPhysicsVersion.h> // <- Macros for PhysX version checking
@@ -63,7 +64,7 @@ double gPhysicsTimeAccumulator = 0.0;
 const double gFixedTimestep = simulation::fixedTimestep;
 
 //-----CAMBIAR MODO AQUI-----
-constexpr bool START_WITH_PHYSX_SCENE = true;
+constexpr bool START_WITH_PHYSX_SCENE = false;
 EscenaSolidosRigidos gEscenaP5;
 EjerciciosCuaterniones gEjerciciosP5;
 bool onPhysx = START_WITH_PHYSX_SCENE;
@@ -124,9 +125,10 @@ void initPhysics(bool interactive)
 	SceneManager::instance().registerScene<P3S_Scene>("P3S_Scene");
 	SceneManager::instance().registerScene<P4S_Scene>("P4S_Scene");
 	SceneManager::instance().registerScene<P6S_Scene>("P6S_Scene");
+	SceneManager::instance().registerScene<Prototype_Scene>("Prototype_Scene");
 
 	// Cargar la escena inicial
-	if (!onPhysx) SceneManager::instance().changeScene("P6S_Scene");
+	if (!onPhysx) SceneManager::instance().changeScene("Prototype_Scene");
 
 }
 
