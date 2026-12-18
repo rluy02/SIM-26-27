@@ -2,8 +2,10 @@
 #include <memory>
 #include "../Scenes/Scene.h"
 #include "../Practica5/SistemaSolidoRigido.h"
+#include "../Practica5/MuelleSR.h"
 #include "imgui.h"
 
+using namespace std;
 // Definidos en main.cpp
 extern physx::PxPhysics* gPhysics;
 extern physx::PxScene* gScene;
@@ -16,43 +18,253 @@ public:
 		_sistema = std::make_unique<SistemaSolidoRigido>(gPhysics, gScene);
 		_sistema->activarGravedad(true);   // ANTES de agregar solidos: se registran al agregarlos
 
+		_muelle = new MuelleSR(8.0f, 0.0f, Vector3(_ancla));
+
 		_suelo = SistemaSolidoRigido::crearCajaEstatica(gPhysics, gScene,
 			physx::PxTransform(Vector3(0.f, 0.f, 0.f)),
-			Vector3(50.f, 0.5f, 50.f), Vector4(0.6f, 0.8f, 0.4f, 1.f));
+			Vector3(100.f, 0.5f, 100.f), Vector4(0.2f, 0.f, 1.f, 1.f));
+
+		_diana = SistemaSolidoRigido::crearCajaDinamica(gPhysics, gScene,
+			PxTransform(Vector3(3.f, 10.f, -80.f)), //algo desplazado para que se vea como reacciona con la flecha
+			Vector3(5.f, 5.f, 1.f), 0.02f, Vector4(1.f, 0.f, 0.f, 1.f));
+		//La diana es afectada unicamente por el impacto de la flecha
+
+		crearFlechaEnArco();
+		_crear = false;
 	}
 
-	void update(double dt) override {
-		_sistema->update(static_cast<float>(dt));   // fuerzas, vida y borrado de flechas
+	void update(double t) override {
+		const float dt = static_cast<float>(t);
+		_sistema->update(dt);   // fuerzas, vida y borrado de flechas
+
+
+
+		if (_crear) {
+			_delayParaCrear += dt;
+			if (_delayParaCrear >= 2.f) {
+				crearFlechaEnArco();
+				_delayParaCrear = 0.f;
+				_crear = false;
+			}
+
+		}
+
+
+		//logica del disparo con el muelle
+		if (_flechaDisparada != nullptr) {
+			const Vector3 direccionDisparo(0.f, 0.f, -1.f);
+
+			Vector3 desplazamiento =
+				_flechaDisparada->getPosicion() - _ancla;
+			//Para ver si cruzo la posicion de reposo
+			if (desplazamiento.dot(direccionDisparo) >= 0.f) {
+				// El muelle deja de actuar. Se mueve por physx a partir de esto
+				_flechaDisparada = nullptr;
+
+				_crear = true;
+			}
+			else {
+				_crear = false;
+				// Aplicar fuerza a la flecha tensada
+				_muelle->updateForce(_flechaDisparada);
+			}
+		}
+
+		// Para tensar con el click izquierdo mantenido
+		if (_flechaArco != nullptr) {
+			const ImGuiIO& io = ImGui::GetIO();
+			const bool pulsado = io.MouseDown[0] && !io.WantCaptureMouse;
+
+			if (pulsado) {
+				_tensando = true;
+				_tension += _velocidadTension * dt;
+
+				if (_tension > _tensionMax)
+					_tension = _tensionMax;
+
+				// Desplazar la flecha hacia (+Z).
+				PxTransform pose(_ancla + Vector3(0.f, 0.f, _tension), PxQuat(PxIdentity));
+
+				_flechaArco->comprobarDinamico()->setGlobalPose(pose);
+			}
+			else if (_tensando) {//en el frame q se suelta el click
+				dispararFlecha();
+			}
+		}
+
+		rodarFlechas(dt);
+		//falta que se calcule tambien la orientacion mientras sube o va cayendo.
+		//uso de sistema para el req. pero en un nivel solo se podra disparar en un momento dedicado para el tiro. En el aire no se deberia de instanciar otro
+
+
 	}
+
 
 	void drawDebugUI() override {
 		ImGui::Text("F: lanzar una flecha");
+		ImGui::Text("Mantener clic izquierdo para tensar");
+		ImGui::Text("Soltar para disparar");
+		ImGui::Text("Moverse por el mundo manteniendo click derecho");
+
+		ImGui::ProgressBar(
+			_tension / _tensionMax,
+			ImVec2(-1.f, 0.f),
+			"Tension");
+
+		if (_flechaDisparada != nullptr)
+			ImGui::Text("Estado: disparando");
+		else if (_tensando)
+			ImGui::Text("Estado: tensando");
+		else
+			ImGui::Text("Estado: preparado");
+
+		ImGui::Text("Constante elastica: %.1f", _muelle->getK());
 	}
 
-	void keyPress(unsigned char key, const physx::PxTransform& /*camera*/) override {
-		if (key == 'f') lanzarFlecha();
+
+	void keyPress(unsigned char key, const physx::PxTransform& camera) override {
+		//if (key == 'f') lanzarFlecha();
+
+		if (key == 'f' && _flechaArco != nullptr) {
+			dispararFlecha();
+		}
 	}
 
 	void cleanup() override {
-		_sistema.reset();                  // borra las flechas que queden
-		delete _suelo;                    
-		_suelo = nullptr;
+		_sistema.reset();
+
+		delete _flechaArco;_flechaArco = nullptr;
+		_flechaDisparada = nullptr;
+
+		delete _suelo;_suelo = nullptr;
+		delete _diana; _diana = nullptr;
+
+		delete _muelle;_muelle = nullptr;
 	}
 
 private:
-	void lanzarFlecha() {
+
+	void crearFlechaEnArco() {
+		_flechaArco = SistemaSolidoRigido::crearCajaDinamica(
+			gPhysics, gScene,
+			PxTransform(_ancla, PxQuat(PxIdentity)),
+			Vector3(0.1f, 0.1f, 2.0f),
+			0.08f,
+			Vector4(0.9f, 0.8f, 0.2f, 1.f),
+			6.f);
+
+		PxRigidDynamic* actor = _flechaArco->comprobarDinamico();
+
+		// Mientras esta en el arco, controlamos manualmente su posi.
+		actor->setRigidBodyFlag(PxRigidBodyFlag::eKINEMATIC, true);
+		actor->setLinearVelocity(PxVec3(0.f));
+		actor->setAngularVelocity(PxVec3(0.f));
+
+		_tension = 0.f;
+		_tensando = false;
+	}
+
+	//Solo para testear, en el nivel puedo fijarlo hacia -Z siempre
+	void lanzarFlechaDesdeCam() {
+
+		const Camera* cam = GetCamera();
+		Vector3 dir = cam->getDir().getNormalized();
+		PxQuat orientacion = calcOrientacion(dir);
+
 		// Caja fina y larga: su eje largo es Z. Mitades = semilados.
 		SolidoRigido* flecha = SistemaSolidoRigido::crearCajaDinamica(gPhysics, gScene,
-			physx::PxTransform(Vector3(GetCamera()->getEye())),
-			Vector3(0.05f, 0.05f, 1.0f), 1.0f /*densidad*/,
+			physx::PxTransform(Vector3(cam->getEye()), orientacion),
+			Vector3(0.5f, 0.5f, 2.0f), 1.0f /*densidad*/,
 			Vector4(0.9f, 0.8f, 0.2f, 1.f), 15.f /*vida en s*/);
-		Vector3 c = GetCamera()->getDir();
-		flecha->comprobarDinamico()->setLinearVelocity(Vector3(c.x+(50*c.x), 8.f, c.z+(50 * c.z)));
+
+		flecha->comprobarDinamico()->setLinearVelocity(Vector3(dir * 60.f)); //Sale algo por encima
 		_sistema->agregar(flecha);
+	}
+
+	//Func aux. parecida al lookAt de openGL
+	PxQuat calcOrientacion(Vector3 dir) {
+
+		// Evitar fallo si la cam mira 100% vertical hacia arriba o abajo
+		PxVec3 arribaDelMundo(0.0f, 1.0f, 0.0f);
+		if (PxAbs(dir.dot(arribaDelMundo)) > 0.999f) {
+			arribaDelMundo = PxVec3(0.0f, 0.0f, 1.0f);
+		}
+		// Calcular ejes perpendiculares con producto cruz
+		PxVec3 derecha = arribaDelMundo.cross(dir).getNormalized();
+		PxVec3 arriba = dir.cross(derecha); // Ya queda normalizado
+
+		return  PxQuat(PxMat33(derecha, arriba, dir));
+	}
+
+	void lanzarFlecha() {
+
+		// Caja fina y larga: su eje largo es Z. Mitades = semilados.
+		SolidoRigido* flecha = SistemaSolidoRigido::crearCajaDinamica(gPhysics, gScene,
+			physx::PxTransform(Vector3(0, _anchorY, 0), PxQuat(PxIdentity)), //Hacia -Z 
+			Vector3(0.5f, 0.5f, 2.0f), 1.0f /*densidad*/,
+			Vector4(0.9f, 0.8f, 0.2f, 1.f), 15.f /*vida en s*/);
+
+		flecha->comprobarDinamico()->setLinearVelocity(Vector3(0.f, 2.f, -50.f)); //Sale algo por encima
+		_sistema->agregar(flecha);
+	}
+
+	void rodarFlechas(float dt) {
+		if (_sistema->getSolidos().empty()) return;
+
+		const float theta = _omegaRoll * dt;
+		const PxQuat qRoll(0.f, 0.f, PxSin(theta / 2.f), PxCos(theta / 2.f)); //Cuaternion a mano
+		for (SolidoRigido* s : _sistema->getSolidos()) {
+			PxRigidDynamic* d = s->comprobarDinamico();
+			if (!d || d->getLinearVelocity().magnitude() < 5.f) continue;   // solo en vuelo
+			PxTransform t = d->getGlobalPose();
+			t.q = (t.q * qRoll).getNormalized();
+			d->setGlobalPose(t);
+		}
+	}
+
+	void dispararFlecha() {
+		if (_flechaArco == nullptr || _tension < _tensionMinima)
+			return;
+
+		PxRigidDynamic* actor = _flechaArco->comprobarDinamico();
+
+		// Deja de ser kinematico: physx controla su movimiento.
+		actor->setRigidBodyFlag(PxRigidBodyFlag::eKINEMATIC, false);
+
+		// A partir de ahora el sistema gestiona su vida y generadores.
+		_sistema->agregar(_flechaArco);
+
+		_flechaDisparada = _flechaArco;
+		_flechaArco = nullptr;
+
+		_tension = 0.f;
+		_tensando = false;
 	}
 
 	std::unique_ptr<SistemaSolidoRigido> _sistema;
 	SolidoRigido* _suelo = nullptr;
+	SolidoRigido* _diana = nullptr;
+
+	const float _omegaRoll = 180.f * (PxPi / 180.0f);; //Los grados que quiero que gire por sec -> rad/s
+
+	bool _crear;
+	float _delayParaCrear = 0.f;//asi no chocan entre ellas
+	SolidoRigido* _flechaArco = nullptr;
+
+	// Flecha acelerada
+	SolidoRigido* _flechaDisparada = nullptr;
+
+	const float _anchorY = 15.f;
+	const Vector3 _ancla = Vector3(0.f, _anchorY, 0.f);
+
+	MuelleSR* _muelle;
+
+	float _tension = 0.f;
+	const float _tensionMax = 3.f;
+	const float _tensionMinima = 0.15f;
+	const float _velocidadTension = 3.f;
+
+	bool _tensando = false;
 };
 
 /* Requerimientos

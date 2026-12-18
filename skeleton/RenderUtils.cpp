@@ -57,7 +57,8 @@ namespace
 	{
 		ImGui_ImplGLUT_MotionFunc(x, y);
 
-		if (!ImGui::GetIO().WantCaptureMouse) // ** para evitar que la camara reciba eventos utilizados por imgui
+		if (!ImGui::GetIO().WantCaptureMouse && // ** para evitar que la camara reciba eventos utilizados por imgui
+			!ImGui::GetIO().MouseDown[0]) //Click izq nada, solo el click derecho lo mueve
 			sCamera->handleMotion(x, y);
 	}
 
