@@ -29,11 +29,11 @@ public:
 
 	static Vector3 calcularInerciaCaja(float masa, Vector3 mitades);
 
-	std::string _nombre;
-
+	std::string getNombre() { return _nombre; }
 protected:
 	PxRigidActor* _actor;
 	RenderItem* _renderItem;
 	float _vida;
 	float _vidaMax;
+	std::string _nombre;
 };

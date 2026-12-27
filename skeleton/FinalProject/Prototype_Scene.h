@@ -96,7 +96,23 @@ public:
 		//falta que se calcule tambien la orientacion mientras sube o va cayendo.
 		//uso de sistema para el req. pero en un nivel solo se podra disparar en un momento dedicado para el tiro. En el aire no se deberia de instanciar otro
 
+	}
 
+	void onCollision(physx::PxActor* actor1, physx::PxActor* actor2) override {
+		SolidoRigido* s1 = static_cast<SolidoRigido*>(actor1->userData); //En el constructor de los SolidosRigidos ya me aseguro que son eso tal cual
+		SolidoRigido* s2 = static_cast<SolidoRigido*>(actor2->userData);
+
+		assert(s1);
+		assert(s2);
+
+		SolidoRigido* flecha = nullptr;
+		if (s1 == _diana) flecha = s2;
+		else if (s2 == _diana) flecha = s1;
+		else {}//choco con otra cosa
+
+		if (!flecha)
+			cout << "La flecha ha chocado con algo" << endl;
+		else cout << "La flecha ha chocado con la diana" << endl;
 	}
 
 

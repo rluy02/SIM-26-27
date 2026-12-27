@@ -7,6 +7,7 @@ SolidoRigido::SolidoRigido(PxRigidActor* actor, RenderItem* renderItem, const st
 	_nombre = nombre;
 	_vida = 0.0f;
 	_vidaMax = vidaMax;
+	_actor->userData = this; //para diferenciar cual solido es en las colisiones (quizas es redundante con _actor=actor ? no se)
 }
 
 SolidoRigido::~SolidoRigido()

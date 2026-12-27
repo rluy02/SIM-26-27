@@ -234,8 +234,12 @@ void keyPress(unsigned char key, const PxTransform& camera)
 
 void onCollision(physx::PxActor* actor1, physx::PxActor* actor2)
 {
-	PX_UNUSED(actor1);
-	PX_UNUSED(actor2);
+	Scene* s = SceneManager::instance().getCurrentScene();
+	if (!s) return;
+	s->onCollision(actor1, actor2);
+
+	//PX_UNUSED(actor1);
+	//PX_UNUSED(actor2);
 }
 
 
