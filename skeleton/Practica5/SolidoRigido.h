@@ -21,6 +21,10 @@ public:
 	// Si vidaMax es negativa el solido no muere nunca por tiempo (p.ej. un suelo estatico).
 	inline bool debeMorir() const { return _vidaMax >= 0.0f && _vida > _vidaMax; }
 
+	//--Para el el proyecto final 
+	inline bool impactado() const { return _impactado; }
+	inline void marcarImpacto() { _impactado = true; }
+
 	// Aplica un par puro (no produce fuerza lineal). Solo tiene efecto si el solido es dinamico.
 	void aplicarParPuro(Vector3 par);
 
@@ -36,4 +40,5 @@ protected:
 	float _vida;
 	float _vidaMax;
 	std::string _nombre;
+	bool _impactado = false;
 };

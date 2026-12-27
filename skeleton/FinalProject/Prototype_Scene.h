@@ -110,9 +110,12 @@ public:
 		else if (s2 == _diana) flecha = s1;
 		else {}//choco con otra cosa
 
-		if (!flecha)
-			cout << "La flecha ha chocado con algo" << endl;
-		else cout << "La flecha ha chocado con la diana" << endl;
+		if (!flecha) return; // no es la diana, lo ignoramos
+		if (flecha->impactado()) return;  // ya contamos este impacto (corta el PERSISTS de los filtros)
+		flecha->marcarImpacto();
+
+		_puntuacion++;
+		cout << "Flecha en la diana. Puntuacion: " << _puntuacion << endl;
 	}
 
 
@@ -216,7 +219,7 @@ private:
 
 		// Caja fina y larga: su eje largo es Z. Mitades = semilados.
 		SolidoRigido* flecha = SistemaSolidoRigido::crearCajaDinamica(gPhysics, gScene,
-			physx::PxTransform(Vector3(0, _anchorY, 0), PxQuat(PxIdentity)), //Hacia -Z 
+			physx::PxTransform(Vector3(0, _ANCHOR_Y, 0), PxQuat(PxIdentity)), //Hacia -Z 
 			Vector3(0.5f, 0.5f, 2.0f), 1.0f /*densidad*/,
 			Vector4(0.9f, 0.8f, 0.2f, 1.f), 15.f /*vida en s*/);
 
@@ -270,8 +273,8 @@ private:
 	// Flecha acelerada
 	SolidoRigido* _flechaDisparada = nullptr;
 
-	const float _anchorY = 15.f;
-	const Vector3 _ancla = Vector3(0.f, _anchorY, 0.f);
+	static constexpr float _ANCHOR_Y = 15.f;
+	const Vector3 _ancla = Vector3(0.f, _ANCHOR_Y, 0.f);
 
 	MuelleSR* _muelle;
 
@@ -281,6 +284,7 @@ private:
 	const float _velocidadTension = 3.f;
 
 	bool _tensando = false;
+	int _puntuacion = 0; //En verdad depende de donde colisione, de momento solo pa depurar
 };
 
 /* Requerimientos
