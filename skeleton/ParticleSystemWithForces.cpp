@@ -94,6 +94,15 @@ bool ParticleSystemWithForces::toggleForceGenerator(ForceGenerator* generator) {
 	return true;
 }
 
+void ParticleSystemWithForces::burst(size_t n, const Vector3D& center) {
+	_centerEmitter = center; //desde el impacto
+	for (size_t i = 0; i < n && _alive < _MAX_PARTICLES; ++i) {
+		ParticleSample s = _particleGen.sample();
+		s.pos = s.pos + center; // la muestra nace alrededor del punto de impacto
+		spawn(s);
+	}
+}
+
 //Aux para el debug. (por consola)
 ParticleSystemWithForces::ParticleSystemWithForces(const EmitterConfig& cfg, std::string name)
 	: _particleGen(cfg),

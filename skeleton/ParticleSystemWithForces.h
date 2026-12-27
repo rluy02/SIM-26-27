@@ -15,6 +15,7 @@ public:
 	bool toggleForceGenerator(ForceGenerator* generator);
 	void toggleEmission() { _emissionActive = !_emissionActive; }
 	const std::string& getName() const { return _name; }
+	void burst(size_t n, const Vector3D& center); // estallido one-shot en un punto, para el proyectil
 	void showDebug() const;
 public:
 	void drawUI();

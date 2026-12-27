@@ -3,6 +3,7 @@
 #include "../Scenes/Scene.h"
 #include "../Practica5/SistemaSolidoRigido.h"
 #include "../Practica5/MuelleSR.h"
+#include "../ParticleSystemWithForces.h"
 #include "imgui.h"
 
 using namespace std;
@@ -31,13 +32,32 @@ public:
 
 		crearFlechaEnArco();
 		_crear = false;
+
+		//Emisor A. Colision-flecha
+		EmitterConfig cfgImpacto;
+		cfgImpacto.pos = Vector3D(0.f); // el burst lo posicioanra en la flecha
+		cfgImpacto.posSigma = Vector3D(0.2f, 0.2f, 0.2f); //un poco dispersas
+		cfgImpacto.vel = Vector3D(0.f, 1.f, 0.f);
+		cfgImpacto.velSigma = Vector3D(4.f, 4.f, 4.f); //algo rapidas hacia todos lados
+		cfgImpacto.mass = 0.2f;
+		cfgImpacto.lifeMin = 0.2f; cfgImpacto.lifeMax = 0.6f;    // vida corta
+		cfgImpacto.meanPerFrame = 3.f; cfgImpacto.varPerFrame = 1.f;
+		cfgImpacto.size = 0.2f;
+		cfgImpacto.color = Vector4(1.f, 0.8f, 0.2f, 1.f);
+
+		_emisorImpacto = std::make_unique<ParticleSystemWithForces>(cfgImpacto, "Prueba");
+		_emisorImpacto->toggleEmission(); //apagado inicialmente, se activa al colisionar
 	}
 
 	void update(double t) override {
 		const float dt = static_cast<float>(t);
 		_sistema->update(dt);   // fuerzas, vida y borrado de flechas
 
+		for (const Vector3& p : _impactosPendientes)
+			_emisorImpacto->burst(AMOUNT_PARTICLES_ON_TARGET, Vector3D(p));   // estallido en cada impacto
+		_impactosPendientes.clear();
 
+		_emisorImpacto->update(t);
 
 		if (_crear) {
 			_delayParaCrear += dt;
@@ -110,11 +130,15 @@ public:
 		else if (s2 == _diana) flecha = s1;
 		else {}//choco con otra cosa
 
+		if (flecha == _suelo) return; //significa que la diana sea cae al suelo. Evitamos ese error (luego tendre que modificar esto si la diana esta con joints)
+
 		if (!flecha) return; // no es la diana, lo ignoramos
 		if (flecha->impactado()) return;  // ya contamos este impacto (corta el PERSISTS de los filtros)
-		flecha->marcarImpacto();
 
+		flecha->marcarImpacto();
+		_impactosPendientes.push_back(flecha->getPosicion()); //IMP. aqui solo se marcan, en update es donde se spawnea por seguridad
 		_puntuacion++;
+
 		cout << "Flecha en la diana. Puntuacion: " << _puntuacion << endl;
 	}
 
@@ -151,6 +175,7 @@ public:
 
 	void cleanup() override {
 		_sistema.reset();
+		_emisorImpacto.reset();
 
 		delete _flechaArco;_flechaArco = nullptr;
 		_flechaDisparada = nullptr;
@@ -285,11 +310,15 @@ private:
 
 	bool _tensando = false;
 	int _puntuacion = 0; //En verdad depende de donde colisione, de momento solo pa depurar
+
+	std::unique_ptr<ParticleSystemWithForces> _emisorImpacto;
+	std::vector<Vector3> _impactosPendientes; //diferido para procesar mejor
+	static constexpr int AMOUNT_PARTICLES_ON_TARGET = 40;
 };
 
 /* Requerimientos
 - Dos generadores de partículas distintos usando distribuciones probabilísticas.
-R=El del viento y las explosiones
+R=El del viento y la explosion al chocar el proyectil con la diana
 
 - Gestión de creación y destrucción de instancias (las partículas no pueden estar
 indefinidamente en escena, teniendo límites espaciotemporales de existencia).

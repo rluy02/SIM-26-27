@@ -28,7 +28,10 @@ Comentarios crudos hechos en el codigo y en el momento para mi pero para la memo
 ---
 
 ## Pendientes (se irán rellenando)
-- Colisiones (callback de contacto PhysX): [27-12 en curso]
-- 2 generadores de partículas integrados:
+- Colisiones (callback de contacto PhysX): [27-12 hecho] `onContact` → `onCollision` global en main → escena activa vía `getCurrentScene()`. Cada `SolidoRigido` setea `_actor->userData = this` en su constructor para identificarse. Filtrado de la diana por puntero (`== _diana`, porque diana y flechas comparten `_nombre == "caja"`). Dedup con `bool _impactado` para no repetir en TOUCH_PERSISTS → registro único del impacto. La reacción que mute la escena irá diferida a `update()` (lista de impactos pendientes).
+- 2 generadores de partículas integrados: [decidido 27-12] se reutiliza `ParticleSystemWithForces` + `ParticleGenerator` + `EmitterConfig` del intermedio (partículas propias, no PhysX).
+  - Emisor A — impacto en la diana: one-shot al colisionar; distribución gaussiana, vida corta (límite temporal), masa baja. Se lanza desde `update()` vaciando la lista de impactos.
+  - Emisor B — viento visible: continuo, distribución uniforme en una región (límite espacial), masa distinta; generador identico al (`WindGenerator`/`WhirlwindGenerator` de partículas) para que el jugador vea dirección y zona del viento antes de apuntar.
+  - Respecto al Emisor B: el campo de viento es determinista; la aleatoriedad está solo en el emisor (dónde/cuándo nacen las partículas), no en el viento. Hay que dar a la versión partícula los MISMOS parámetros (velocidad/centro/intensidad/radio) que a `VientoSR`/`TorbellinoSR` para que la visualización no mienta.
 - UI de juego (ImGui):
 - Niveles + diana con zonas de puntuación:
