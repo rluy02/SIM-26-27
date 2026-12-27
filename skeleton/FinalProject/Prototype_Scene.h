@@ -4,6 +4,7 @@
 #include "../Practica5/SistemaSolidoRigido.h"
 #include "../Practica5/MuelleSR.h"
 #include "../ParticleSystemWithForces.h"
+#include "../Generators/WindGenerator.h"
 #include "imgui.h"
 
 using namespace std;
@@ -47,6 +48,25 @@ public:
 
 		_emisorImpacto = std::make_unique<ParticleSystemWithForces>(cfgImpacto, "Prueba");
 		_emisorImpacto->toggleEmission(); //apagado inicialmente, se activa al colisionar
+
+		// Viento real sobre las flechas
+		//_sistema->activarViento(true, _windVel); //antes de disparar
+
+		// Emisor B: viento visible y continuo
+		EmitterConfig cfgViento;
+		cfgViento.pos = Vector3D(0.f, 12.f, -40.f);// en la trayectoria, entre arco y diana
+		cfgViento.posSigma = Vector3D(8.f, 6.f, 20.f); //nube ancha que llena la zona de vuelo
+		cfgViento.vel = Vector3D(0.f, 0.f, 0.f); //quietas, las mueve el viento
+		cfgViento.velSigma = Vector3D(0.5f, 0.5f, 0.5f);
+		cfgViento.mass = 1.0f;	// masa DISTINTA del emisorA
+		cfgViento.lifeMin = 2.0f; cfgViento.lifeMax = 4.0f;
+		cfgViento.meanPerFrame = 2.f; cfgViento.varPerFrame = 1.f;
+		cfgViento.size = 0.25f;
+		cfgViento.color = Vector4(0.6f, 0.8f, 1.f, 1.f);
+
+		_emisorViento = std::make_unique<ParticleSystemWithForces>(cfgViento, "Viento");
+		_viento = std::make_unique<WindGenerator>(Vector3D(_windVel), cfgViento.size); // radio = tamaño de partícula
+		_emisorViento->addForceGenerator(_viento.get());
 	}
 
 	void update(double t) override {
@@ -58,6 +78,7 @@ public:
 		_impactosPendientes.clear();
 
 		_emisorImpacto->update(t);
+		_emisorViento->update(t);
 
 		if (_crear) {
 			_delayParaCrear += dt;
@@ -144,6 +165,10 @@ public:
 
 
 	void drawDebugUI() override {
+		if (ImGui::Checkbox("Mostrar gizmos", &_showGizmos))
+				_viento->setGizmoVisible(_showGizmos);
+		ImGui::Separator();
+
 		ImGui::Text("F: lanzar una flecha");
 		ImGui::Text("Mantener clic izquierdo para tensar");
 		ImGui::Text("Soltar para disparar");
@@ -176,6 +201,8 @@ public:
 	void cleanup() override {
 		_sistema.reset();
 		_emisorImpacto.reset();
+		_emisorViento.reset();
+		_viento.reset();
 
 		delete _flechaArco;_flechaArco = nullptr;
 		_flechaDisparada = nullptr;
@@ -314,6 +341,10 @@ private:
 	std::unique_ptr<ParticleSystemWithForces> _emisorImpacto;
 	std::vector<Vector3> _impactosPendientes; //diferido para procesar mejor
 	static constexpr int AMOUNT_PARTICLES_ON_TARGET = 40;
+
+	std::unique_ptr<ParticleSystemWithForces> _emisorViento;
+	std::unique_ptr<WindGenerator> _viento;
+	const Vector3 _windVel = Vector3(12.f, 0.f, 0.f);
 };
 
 /* Requerimientos
