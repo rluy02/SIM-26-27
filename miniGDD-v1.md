@@ -11,17 +11,11 @@
 
 ### Generadores de fuerzas
 
-- **Gravedad:**
-  - Aplicable a los proyectiles y/o a diferentes entidades del escenario.
-- **Viento:**
-  - Modificar la trayectoria de los proyectiles y/o el movimiento de otras entidades.
-- **Torbellino:**
-  - Similar al viento, pero con un campo de fuerzas rotacional.
-  - Valorar si se utiliza como elemento de dificultad adicional, si puede afectar a los proyectiles o si se limita a efectos visuales.
-- **Explosiones:**
-  - Generar fuerzas como consecuencia de determinados eventos, como la colisión de proyectiles con elementos del entorno. (¿Sist. de partículas + explosión para VFX?)
-- **Muelle:**
-  - Es el responsable del disparo, con él se puede simular la tensión para generar la fuerza que disparará el proyectil. 
+- **Gravedad:** aplicada a los proyectiles (caída de la flecha en vuelo).
+- **Viento:** fuerza de arrastre que desvía la trayectoria de la flecha. **Varía con el tiempo**: cada cierto intervalo cambia de dirección/sentido (rola), como elemento de dificultad por nivel. Se visualiza con un sistema de partículas que deriva con el mismo viento, para que el jugador vea hacia dónde sopla antes de disparar.
+- **Explosión:** se dispara en **cualquier impacto con la diana**, aplicando una fuerza con decaimiento (radio de influencia + e^(-t/τ) + autoapagado) sobre las partículas del impacto, dispersándolas → estallido visual. Acertar el **centro** se premia con más puntuación (y, opcionalmente, una explosión mayor).
+- **Torbellino:** descartado para mantener el sistema simple; un viento variable ya cubre la dificultad. Se podría recuperar en un nivel concreto como reto puntual.
+- **Muelle:** responsable del disparo (ver Inputs): la tensión genera la fuerza que lanza la flecha.
 
 ## 2. PhysX: cuerpos físicos y colisiones
 

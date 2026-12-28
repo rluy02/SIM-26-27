@@ -20,7 +20,7 @@ public:
 		_sistema = std::make_unique<SistemaSolidoRigido>(gPhysics, gScene);
 		_sistema->activarGravedad(true);   // ANTES de agregar solidos: se registran al agregarlos
 
-		_muelle = new MuelleSR(8.0f, 0.0f, Vector3(_ancla));
+		_muelle = new MuelleSR(600.0f, 0.0f, Vector3(_ancla));
 
 		_suelo = SistemaSolidoRigido::crearCajaEstatica(gPhysics, gScene,
 			physx::PxTransform(Vector3(0.f, 0.f, 0.f)),
@@ -50,7 +50,7 @@ public:
 		_emisorImpacto->toggleEmission(); //apagado inicialmente, se activa al colisionar
 
 		// Viento real sobre las flechas
-		//_sistema->activarViento(true, _windVel); //antes de disparar
+		_sistema->activarViento(true, _windVel); //antes de disparar
 
 		// Emisor B: viento visible y continuo
 		EmitterConfig cfgViento;
@@ -99,9 +99,14 @@ public:
 				_flechaDisparada->getPosicion() - _ancla;
 			//Para ver si cruzo la posicion de reposo
 			if (desplazamiento.dot(direccionDisparo) >= 0.f) {
+				//--Testeo
+				//PxRigidDynamic* d = _flechaDisparada->comprobarDinamico();
+				//const float vReal = d->getLinearVelocity().magnitude();
+				//const float masa = d->getMass();
+				//cout << "v real salida = " << vReal << " | v teorica (tensionMax) = " << velocidadLanzamiento(_tensionMax, masa) << endl;
+
 				// El muelle deja de actuar. Se mueve por physx a partir de esto
 				_flechaDisparada = nullptr;
-
 				_crear = true;
 			}
 			else {
@@ -166,7 +171,7 @@ public:
 
 	void drawDebugUI() override {
 		if (ImGui::Checkbox("Mostrar gizmos", &_showGizmos))
-				_viento->setGizmoVisible(_showGizmos);
+			_viento->setGizmoVisible(_showGizmos);
 		ImGui::Separator();
 
 		ImGui::Text("F: lanzar una flecha");
@@ -220,9 +225,9 @@ private:
 			gPhysics, gScene,
 			PxTransform(_ancla, PxQuat(PxIdentity)),
 			Vector3(0.1f, 0.1f, 2.0f),
-			0.08f,
+			6.f, //densidad
 			Vector4(0.9f, 0.8f, 0.2f, 1.f),
-			6.f);
+			6.f);//vida
 
 		PxRigidDynamic* actor = _flechaArco->comprobarDinamico();
 
@@ -312,6 +317,24 @@ private:
 		_tensando = false;
 	}
 
+	// Helpers para testear fisicas 
+	/* A tener en cuenta:
+	* Cuando se tensa al maximo solo hay Energia potencial, que en muelles => 0.5*k*Elong^2
+	* Cuando llega al umbral, el muelle no tira y se convierte en Energia cinetica. => 0.5*m*v^2
+	* Igualando ambas formulas y despejando V tenemos la velocidadLanzamiento. Con la inversa la tensionNecesaria
+	*/
+	// Velocidad de salida aprox.
+	float velocidadLanzamiento(float tension, float masa) const {
+		return tension * std::sqrt(_muelle->getK() / masa);
+	}
+	// Tension necesaria (util para cuando tenga los tipos de proyectiles)
+	float tensionNecesaria(float velocidadDeseada, float masa) const {
+		return velocidadDeseada * std::sqrt(masa / _muelle->getK());
+	}
+
+
+private:
+
 	std::unique_ptr<SistemaSolidoRigido> _sistema;
 	SolidoRigido* _suelo = nullptr;
 	SolidoRigido* _diana = nullptr;
@@ -325,7 +348,7 @@ private:
 	// Flecha acelerada
 	SolidoRigido* _flechaDisparada = nullptr;
 
-	static constexpr float _ANCHOR_Y = 15.f;
+	static constexpr float _ANCHOR_Y = 20.f;
 	const Vector3 _ancla = Vector3(0.f, _ANCHOR_Y, 0.f);
 
 	MuelleSR* _muelle;
