@@ -75,7 +75,7 @@ namespace
 		if (key == 27) //Cerrar
 			exit(0);
 
-		if (key == 9) //Tabular
+		if (key == 'm' || key == 'M') // El tabulador da problemas por ser el navegador de imgui
 			glutFullScreenToggle();
 
 		if (!ImGui::GetIO().WantCaptureKeyboard) //** 
@@ -131,6 +131,8 @@ namespace
 		// 1. Preparar un nuevo frame de ImGui
 		ImGui_ImplOpenGL2_NewFrame();
 		ImGui_ImplGLUT_NewFrame();
+		ImGui::GetIO().DisplaySize = ImVec2((float)glutGet(GLUT_WINDOW_WIDTH),
+			(float)glutGet(GLUT_WINDOW_HEIGHT));
 		ImGui::NewFrame();
 
 		// 2. Construir la interfaz

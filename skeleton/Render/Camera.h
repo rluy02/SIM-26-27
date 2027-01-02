@@ -48,6 +48,10 @@ public:
 	physx::PxVec3		getEye()	const;
 	physx::PxVec3		getDir()	const;
 	physx::PxTransform	getTransform() const;
+
+	// Para moverla por el escenario
+	void				setEye(const physx::PxVec3& eye) { mEye = eye; }
+	void				setDir(const physx::PxVec3& dir) { mDir = dir.getNormalized(); }
 private:
 	physx::PxVec3	mEye;
 	physx::PxVec3	mDir;

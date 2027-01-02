@@ -12,6 +12,21 @@ using namespace std;
 extern physx::PxPhysics* gPhysics;
 extern physx::PxScene* gScene;
 
+struct TipoFlecha {
+	const char* nombre;
+	Vector3 mitades;   // semilados: forma y tamaño
+	float masa;
+	Vector4 color;
+	float vida;
+};
+
+std::vector<TipoFlecha> _tiposFlecha = {
+	{ "Ligera", Vector3(0.08f, 0.08f, 1.6f), 0.6f, Vector4(0.6f, 0.9f, 0.4f, 1.f), 6.f },
+	{ "Normal", Vector3(0.10f, 0.10f, 2.0f), 1.0f, Vector4(0.9f, 0.8f, 0.2f, 1.f), 6.f },
+	{ "Pesada", Vector3(0.14f, 0.14f, 2.4f), 1.6f, Vector4(0.8f, 0.4f, 0.2f, 1.f), 6.f },
+};
+size_t _tipoActual = 1; // empieza en Normal
+
 class Prototype_Scene : public Scene {
 public:
 	explicit Prototype_Scene(std::string name) : Scene(std::move(name)) {}
@@ -27,7 +42,7 @@ public:
 			Vector3(100.f, 0.5f, 100.f), Vector4(0.2f, 0.f, 1.f, 1.f));
 
 		_diana = SistemaSolidoRigido::crearCajaDinamica(gPhysics, gScene,
-			PxTransform(Vector3(3.f, 10.f, -80.f)), //algo desplazado para que se vea como reacciona con la flecha
+			PxTransform(Vector3(3.f, 10.f, -_distanciaDiana)), //algo desplazado para que se vea como reacciona con la flecha
 			Vector3(5.f, 5.f, 1.f), 0.02f, Vector4(1.f, 0.f, 0.f, 1.f));
 		//La diana es afectada unicamente por el impacto de la flecha
 
@@ -70,6 +85,13 @@ public:
 	}
 
 	void update(double t) override {
+
+		if (_camaraBloqueada) { // de momento se sobreescribe
+			Camera* cam = GetCamera();
+			cam->setEye(_ancla + Vector3(0.f, 0.f, 8.f));
+			cam->setDir(Vector3(0.f, -0.05f, -1.f));
+		}
+
 		const float dt = static_cast<float>(t);
 		_sistema->update(dt);   // fuerzas, vida y borrado de flechas
 
@@ -89,8 +111,6 @@ public:
 			}
 
 		}
-
-
 		//logica del disparo con el muelle
 		if (_flechaDisparada != nullptr) {
 			const Vector3 direccionDisparo(0.f, 0.f, -1.f);
@@ -179,10 +199,7 @@ public:
 		ImGui::Text("Soltar para disparar");
 		ImGui::Text("Moverse por el mundo manteniendo click derecho");
 
-		ImGui::ProgressBar(
-			_tension / _tensionMax,
-			ImVec2(-1.f, 0.f),
-			"Tension");
+		ImGui::ProgressBar(_tension / _tensionMax, ImVec2(-1.f, 0.f), "Tension");
 
 		if (_flechaDisparada != nullptr)
 			ImGui::Text("Estado: disparando");
@@ -192,42 +209,45 @@ public:
 			ImGui::Text("Estado: preparado");
 
 		ImGui::Text("Constante elastica: %.1f", _muelle->getK());
+
+		ImGui::Text("Tipo de flecha: %s (C para cambiar)", _tiposFlecha[_tipoActual].nombre);
+
+		ImGui::Checkbox("Camara bloqueada (vista de disparo)", &_camaraBloqueada);
+		ImGui::Text("Distancia diana: %.0f m", _distanciaDiana);
+		if (ImGui::Button("-5 m")) setDistanciaDiana(_distanciaDiana - 5.f);
+		ImGui::SameLine();
+		if (ImGui::Button("+5 m")) setDistanciaDiana(_distanciaDiana + 5.f);
 	}
 
 
 	void keyPress(unsigned char key, const physx::PxTransform& camera) override {
-		//if (key == 'f') lanzarFlecha();
-
-		if (key == 'f' && _flechaArco != nullptr) {
-			dispararFlecha();
+		//cambiar la flecha
+		if (key == 'c' && _flechaArco != nullptr && !_tensando) {
+			_tipoActual = (_tipoActual + 1) % _tiposFlecha.size();
+			delete _flechaArco; _flechaArco = nullptr;
+			crearFlechaEnArco();
 		}
 	}
 
 	void cleanup() override {
-		_sistema.reset();
-		_emisorImpacto.reset();
-		_emisorViento.reset();
-		_viento.reset();
-
+		_sistema.reset();_emisorImpacto.reset();_emisorViento.reset();_viento.reset();
 		delete _flechaArco;_flechaArco = nullptr;
 		_flechaDisparada = nullptr;
-
 		delete _suelo;_suelo = nullptr;
 		delete _diana; _diana = nullptr;
-
 		delete _muelle;_muelle = nullptr;
 	}
 
 private:
 
 	void crearFlechaEnArco() {
-		_flechaArco = SistemaSolidoRigido::crearCajaDinamica(
+		const TipoFlecha& t = _tiposFlecha[_tipoActual];
+		const Vector3 inercia = SolidoRigido::calcularInerciaCaja(t.masa, t.mitades); // tensor calculado
+
+		_flechaArco = SistemaSolidoRigido::crearCajaDinamicaInerciaManual(
 			gPhysics, gScene,
 			PxTransform(_ancla, PxQuat(PxIdentity)),
-			Vector3(0.1f, 0.1f, 2.0f),
-			6.f, //densidad
-			Vector4(0.9f, 0.8f, 0.2f, 1.f),
-			6.f);//vida
+			t.mitades, t.masa, inercia, t.color, t.vida);//vida
 
 		PxRigidDynamic* actor = _flechaArco->comprobarDinamico();
 
@@ -238,50 +258,6 @@ private:
 
 		_tension = 0.f;
 		_tensando = false;
-	}
-
-	//Solo para testear, en el nivel puedo fijarlo hacia -Z siempre
-	void lanzarFlechaDesdeCam() {
-
-		const Camera* cam = GetCamera();
-		Vector3 dir = cam->getDir().getNormalized();
-		PxQuat orientacion = calcOrientacion(dir);
-
-		// Caja fina y larga: su eje largo es Z. Mitades = semilados.
-		SolidoRigido* flecha = SistemaSolidoRigido::crearCajaDinamica(gPhysics, gScene,
-			physx::PxTransform(Vector3(cam->getEye()), orientacion),
-			Vector3(0.5f, 0.5f, 2.0f), 1.0f /*densidad*/,
-			Vector4(0.9f, 0.8f, 0.2f, 1.f), 15.f /*vida en s*/);
-
-		flecha->comprobarDinamico()->setLinearVelocity(Vector3(dir * 60.f)); //Sale algo por encima
-		_sistema->agregar(flecha);
-	}
-
-	//Func aux. parecida al lookAt de openGL
-	PxQuat calcOrientacion(Vector3 dir) {
-
-		// Evitar fallo si la cam mira 100% vertical hacia arriba o abajo
-		PxVec3 arribaDelMundo(0.0f, 1.0f, 0.0f);
-		if (PxAbs(dir.dot(arribaDelMundo)) > 0.999f) {
-			arribaDelMundo = PxVec3(0.0f, 0.0f, 1.0f);
-		}
-		// Calcular ejes perpendiculares con producto cruz
-		PxVec3 derecha = arribaDelMundo.cross(dir).getNormalized();
-		PxVec3 arriba = dir.cross(derecha); // Ya queda normalizado
-
-		return  PxQuat(PxMat33(derecha, arriba, dir));
-	}
-
-	void lanzarFlecha() {
-
-		// Caja fina y larga: su eje largo es Z. Mitades = semilados.
-		SolidoRigido* flecha = SistemaSolidoRigido::crearCajaDinamica(gPhysics, gScene,
-			physx::PxTransform(Vector3(0, _ANCHOR_Y, 0), PxQuat(PxIdentity)), //Hacia -Z 
-			Vector3(0.5f, 0.5f, 2.0f), 1.0f /*densidad*/,
-			Vector4(0.9f, 0.8f, 0.2f, 1.f), 15.f /*vida en s*/);
-
-		flecha->comprobarDinamico()->setLinearVelocity(Vector3(0.f, 2.f, -50.f)); //Sale algo por encima
-		_sistema->agregar(flecha);
 	}
 
 	void rodarFlechas(float dt) {
@@ -317,6 +293,17 @@ private:
 		_tensando = false;
 	}
 
+	void setDistanciaDiana(float d) {
+		if (d < 10.f) d = 10.f;
+		if (d > 150.f) d = 150.f;
+		_distanciaDiana = d;
+		PxRigidDynamic* dia = _diana->comprobarDinamico();
+		dia->setGlobalPose(PxTransform(Vector3(3.f, 10.f, -_distanciaDiana)));
+		dia->setLinearVelocity(PxVec3(0.f));
+		dia->setAngularVelocity(PxVec3(0.f));
+		// resetea la diana tambien por si recibio antes un impacto
+	}
+
 	// Helpers para testear fisicas 
 	/* A tener en cuenta:
 	* Cuando se tensa al maximo solo hay Energia potencial, que en muelles => 0.5*k*Elong^2
@@ -331,7 +318,6 @@ private:
 	float tensionNecesaria(float velocidadDeseada, float masa) const {
 		return velocidadDeseada * std::sqrt(masa / _muelle->getK());
 	}
-
 
 private:
 
@@ -368,6 +354,9 @@ private:
 	std::unique_ptr<ParticleSystemWithForces> _emisorViento;
 	std::unique_ptr<WindGenerator> _viento;
 	const Vector3 _windVel = Vector3(12.f, 0.f, 0.f);
+
+	bool  _camaraBloqueada = true;
+	float _distanciaDiana = 80.f;
 };
 
 /* Requerimientos
@@ -379,13 +368,13 @@ indefinidamente en escena, teniendo límites espaciotemporales de existencia).
 R=Al estar cierto tiempo en escena
 
 - Partículas con distinta masa.
-R=
+R= Las del viento y las del choque del proyectil
 
 - Un sistema de sólidos rígidos.
 R= Las flechas
 
 - Sólidos rígidos con distinto tamaño, forma, masa y tensor de inercia.
-R= Tipos de flechas
+R= Tipos de flechas, Proyectiles de 3 tipos= Ligera/Normal/Pesada
 
 - Implementación de una rotación usando un cuaternion definido a mano, el cálculo del
 cuaternion debe aparecer en el apartado d) de la memoria.

@@ -16,9 +16,9 @@ Comentarios crudos hechos en el codigo y en el momento para mi pero para la memo
 - Dónde: `Prototype_Scene.h` → `rodarFlechas()`.
 
 ## Sólidos rígidos (flechas: tamaño/forma/masa/tensor)
-- Decisión: flechas como cajas finas sobre actores de PhysX envueltos en `SolidoRigido`; para el tensor explícito se usará `crearCajaDinamicaInerciaManual` con `calcularInerciaCaja`.
-- Pendiente: definir 2–3 tipos de flecha (struct de datos) con masa/forma/tensor distintos.
-- Dónde: `Practica5/SistemaSolidoRigido.*`, `SolidoRigido.*`.
+- Decisión: flechas como cajas sobre actores de PhysX envueltos en `SolidoRigido`; tensor explícito con `crearCajaDinamicaInerciaManual` + `calcularInerciaCaja` (inercia calculada de forma+masa).
+- [HECHO 2-01] 3 tipos como struct de datos `TipoFlecha` (Ligera/Normal/Pesada) con mitades, masa, color y vida distintos; se cambia con tecla C (recrea la flecha del arco). Observado: las tres llegan a la diana pero el viento las desvía distinto (Ligera mucho más que Pesada) y por masa/tensor salen y tumban distinto → cubre tamaño/forma/masa/tensor. (v_salida ≈ tensión·√(k/m) y desvío del viento ≈ (k1/m)·Vv explican las diferencias.)
+- Dónde: `FinalProject/Prototype_Scene.h` (struct + `crearFlechaEnArco` + `keyPress` C); `Practica5/SistemaSolidoRigido::crearCajaDinamicaInerciaManual`, `SolidoRigido::calcularInerciaCaja`.
 
 ## Generadores de fuerza (sin contar muelle)
 - Decisión [28-12]: los 2 generadores serán VIENTO + EXPLOSIÓN (gravedad de base). Torbellino DESCARTADO (un viento variable ya cubre la dificultad; se podría recuperar en un nivel suelto).
